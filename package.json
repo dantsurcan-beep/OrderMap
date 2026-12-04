@@ -1,0 +1,14 @@
+{
+  "name": "ordermap-terminal",
+  "version": "2.0.0",
+  "description": "OrderMap — Multi-exchange Liquidity, Microstructure & Whale Terminal (Binance Futures, Binance Spot, OKX)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check src/config.js && node --check src/storage.js && node --check src/exchanges/binance.js && node --check src/exchanges/okx.js && node --check src/engine/detectors.js && node --check src/engine/aggregator.js"
+  },
+  "dependencies": {
+    "http-server": "^14.1.1",
+    "ws": "^8.21.3"
+  }
+}

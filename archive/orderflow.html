@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Detector de Balene - Order Flow & Agregat</title>
+    <style>
+        body { background-color: #0f1115; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 10px; height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* Antet Compact */
+        .header { display: flex; justify-content: space-between; align-items: center; background: #16181d; padding: 8px 15px; border-radius: 6px; border: 1px solid #23262f; margin-bottom: 10px; }
+        h1 { font-size: 15px; margin: 0; color: #00ffcc; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 15px; }
+        
+        /* Ceas Digital Portocaliu */
+        .digital-clock { font-family: 'Consolas', monospace; color: #ff9900; font-size: 14px; font-weight: bold; background: rgba(255, 153, 0, 0.1); padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(255, 153, 0, 0.3); text-shadow: 0 0 8px rgba(255, 153, 0, 0.4); }
+
+        .controls { display: flex; gap: 15px; align-items: center; font-size: 12px; color: #a0a5b1; }
+        .control-group { display: flex; align-items: center; gap: 5px; }
+        
+        input[type="number"] { background: #1f2229; color: #fff; border: 1px solid #333843; padding: 4px 8px; border-radius: 4px; font-weight: bold; width: 70px; text-align: center; font-size: 12px; outline: none; }
+        
+        .btn-sound { background: #00c087; color: white; border: none; padding: 5px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .btn-sound.off { background: #eb4d5c; }
+
+        /* Buton Șterge Istoric */
+        .btn-clear { background: #d9534f; color: white; border: none; padding: 5px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px; transition: 0.2s; }
+        .btn-clear:hover { background: #c9302c; }
+
+        /* Layout Split-Screen pe 2 Coloane */
+        .main-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-grow: 1; overflow: hidden; }
+
+        .flow-container { background: #16181d; border-radius: 6px; border: 1px solid #23262f; padding: 10px; display: flex; flex-direction: column; overflow: hidden; }
+        .panel-title { font-size: 13px; font-weight: bold; color: #8892a0; text-transform: uppercase; margin-bottom: 8px; text-align: center; border-bottom: 1px solid #23262f; padding-bottom: 5px; }
+
+        /* Structură coloane Stânga (4 coloane) */
+        .flow-header-live, .flow-row-live { display: grid; grid-template-columns: 85px 1fr 90px 85px; align-items: center; }
+        
+        /* Structură coloane Dreapta (5 coloane) */
+        .flow-header-agg, .flow-row-agg { display: grid; grid-template-columns: 80px 1fr 85px 65px 110px; align-items: center; }
+
+        .flow-header { text-align: center; font-weight: bold; font-size: 11px; padding-bottom: 6px; border-bottom: 1px solid #23262f; color: #8892a0; margin-bottom: 6px; }
+        
+        .flow-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+        
+        .flow-row { padding: 5px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 11px; font-weight: bold; animation: fadeIn 0.3s ease-out; }
+        
+        .buy-row { background: rgba(0, 192, 135, 0.1); border-left: 4px solid #00c087; color: #00e676; }
+        .sell-row { background: rgba(235, 77, 92, 0.1); border-left: 4px solid #eb4d5c; color: #ff3366; }
+        
+        .col-center { text-align: center; }
+        
+        /* Etichete Niveluri */
+        .badge { padding: 2px 4px; border-radius: 3px; font-size: 10px; font-weight: bold; display: inline-block; text-align: center; }
+        .lvl-1 { background: rgba(255,255,255,0.1); color: #fff; }
+        .lvl-2 { background: rgba(255, 215, 0, 0.2); color: #ffd700; }
+        .lvl-3 { background: rgba(255, 140, 0, 0.2); color: #ff8c00; }
+        .lvl-4 { background: rgba(255, 0, 0, 0.3); color: #ff4d4d; text-shadow: 0 0 5px rgba(255,0,0,0.5); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>
+            <span>🐳 DETECTOR BALENE</span>
+            <span class="digital-clock" id="liveClock">00:00:00</span>
+        </h1>
+        <div class="controls">
+            <button id="soundBtn" class="btn-sound" onclick="toggleSound()">Sunet Pornit</button>
+            <div class="control-group">
+                <label>Prag (BTC):</label>
+                <input type="number" id="minPrag" value="0.1" step="0.01" min="0.001" onchange="saveSettings()">
+            </div>
+            <div class="control-group">
+                <label>Pas (%):</label>
+                <input type="number" id="stepPercent" value="80" step="5" min="10" onchange="saveSettings()">
+            </div>
+            <button class="btn-clear" onclick="stergeIstoric()">Șterge Istoric</button>
+        </div>
+    </div>
+
+    <div class="main-panels">
+        <!-- PANOUL 1: FLUX BRUT LIVE -->
+        <div class="flow-container">
+            <div class="panel-title">Flux Ordine Live (Individual)</div>
+            <div class="flow-header flow-header-live">
+                <div>ORA LOCALĂ</div>
+                <div class="col-center">PREȚ</div>
+                <div class="col-center">VOLUM</div>
+                <div class="col-center">NIVEL</div>
+            </div>
+            <div class="flow-list" id="flowListLive"></div>
+        </div>
+
+        <!-- PANOUL 2: BALENE AGREGATE PE SECUNDĂ -->
+        <div class="flow-container">
+            <div class="panel-title">Balene Agregate (Pe Secundă - Multiple)</div>
+            <div class="flow-header flow-header-agg">
+                <div>ORA LOCALĂ</div>
+                <div class="col-center">PREȚ MEDIU</div>
+                <div class="col-center">VOLUM</div>
+                <div class="col-center">ORDINE</div>
+                <div class="col-center">NIVEL AGREGAT</div>
+            </div>
+            <div class="flow-list" id="flowListAgg"></div>
+        </div>
+    </div>
+
+    <script>
+        // Ceas digital în timp real (Ora României)
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('liveClock').innerText = now.toLocaleTimeString('ro-RO', { hour12: false });
+        }, 1000);
+
+        function loadSettings() {
+            const savedPrag = localStorage.getItem('kraken_minPrag');
+            const savedStep = localStorage.getItem('kraken_stepPercent');
+            if (savedPrag) document.getElementById('minPrag').value = savedPrag;
+            if (savedStep) document.getElementById('stepPercent').value = savedStep;
+        }
+
+        function saveSettings() {
+            localStorage.setItem('kraken_minPrag', document.getElementById('minPrag').value);
+            localStorage.setItem('kraken_stepPercent', document.getElementById('stepPercent').value);
+        }
+
+        loadSettings();
+
+        // Funcție pentru ștergerea istoricului de pe ecran și resetarea memoriei agregate
+        function stergeIstoric() {
+            document.getElementById('flowListLive').innerHTML = '';
+            document.getElementById('flowListAgg').innerHTML = '';
+            aggregatedSeconds = {};
+        }
+
+        let soundEnabled = true;
+        const buyAudio = new Audio('buy.wav');
+        const sellAudio = new Audio('sell.wav');
+
+        function playSound(type, level) {
+            if (!soundEnabled) return;
+            let audio = type === 'buy' ? buyAudio : sellAudio;
+            let soundClone = audio.cloneNode();
+            let pitchRates = { 1: 1.0, 2: 0.9, 3: 0.8, 4: 0.7 };
+            soundClone.playbackRate = pitchRates[level] || 1.0;
+            let volumes = { 1: 0.7, 2: 0.85, 3: 1.0, 4: 1.0 };
+            soundClone.volume = volumes[level] || 0.8;
+            soundClone.play().catch(e => {});
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            if (soundEnabled) {
+                btn.innerText = "Sunet Pornit";
+                btn.classList.remove('off');
+            } else {
+                btn.innerText = "Sunet Oprit";
+                btn.classList.add('off');
+            }
+        }
+
+        let aggregatedSeconds = {};
+
+        const ws = new WebSocket('ws://localhost:8081');
+
+        ws.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                const qty = parseFloat(data.qty);
+                const price = parseFloat(data.price);
+                const side = data.side; // 'buy' sau 'sell'
+
+                const pragMinim = parseFloat(document.getElementById('minPrag').value) || 0.01;
+                const step = parseFloat(document.getElementById('stepPercent').value) || 80;
+
+                const l1 = pragMinim;
+                const l2 = l1 * (1 + step / 100);
+                const l3 = l2 * (1 + step / 100);
+                const l4 = l3 * (1 + step / 100);
+
+                function getNivel(val) {
+                    if (val >= l4) return 4;
+                    if (val >= l3) return 3;
+                    if (val >= l2) return 2;
+                    return 1;
+                }
+
+                if (qty >= l1) {
+                    const levelLive = getNivel(qty);
+                    
+                    const date = new Date();
+                    const oraLocală = date.toTimeString().split(' ')[0]; // HH:MM:SS
+                    const milisecunde = String(date.getMilliseconds()).padStart(3, '0').slice(0, 2);
+                    const oraFormatata = oraLocală + '.' + milisecunde;
+
+                    // 1. PANOUL LIVE (Stânga)
+                    playSound(side, levelLive);
+                    const flowListLive = document.getElementById('flowListLive');
+                    const rowClass = side === 'buy' ? 'buy-row' : 'sell-row';
+                    const sideTextShort = side === 'buy' ? 'LONG' : 'SHORT';
+
+                    const rowLiveHTML = `
+                        <div class="flow-row flow-row-live ${rowClass}">
+                            <div>${oraFormatata}</div>
+                            <div class="col-center">${price.toLocaleString('ro-RO')} $</div>
+                            <div class="col-center">${qty.toFixed(2)} BTC</div>
+                            <div class="col-center"><span class="badge lvl-${levelLive}">${sideTextShort} N${levelLive}</span></div>
+                        </div>`;
+                    flowListLive.insertAdjacentHTML('afterbegin', rowLiveHTML);
+                    if (flowListLive.children.length > 50) flowListLive.removeChild(flowListLive.lastChild);
+
+                    // 2. PANOUL AGREGAT (Dreapta)
+                    const aggKey = oraLocală + '_' + side;
+                    if (!aggregatedSeconds[aggKey]) {
+                        aggregatedSeconds[aggKey] = {
+                            ora: oraLocală,
+                            side: side,
+                            sumQty: 0,
+                            sumPriceQty: 0,
+                            count: 0,
+                            elementID: 'agg_' + Date.now() + Math.random().toString(36).substring(2, 5),
+                            isRendered: false
+                        };
+                    }
+
+                    let aggObj = aggregatedSeconds[aggKey];
+                    aggObj.sumQty += qty;
+                    aggObj.sumPriceQty += (price * qty);
+                    aggObj.count += 1;
+
+                    if (aggObj.count >= 2) {
+                        let avgPrice = aggObj.sumPriceQty / aggObj.sumQty;
+                        let aggLevel = getNivel(aggObj.sumQty);
+                        const sideTextFull = side === 'buy' ? 'CUMPĂRARE' : 'VÂNZARE';
+
+                        if (!aggObj.isRendered) {
+                            aggObj.isRendered = true;
+                            const flowListAgg = document.getElementById('flowListAgg');
+                            const rowAggHTML = `
+                                <div class="flow-row flow-row-agg ${rowClass}" id="${aggObj.elementID}">
+                                    <div>${oraLocală}</div>
+                                    <div class="col-center price-col">0 $</div>
+                                    <div class="col-center qty-col">0.00 BTC</div>
+                                    <div class="col-center count-col">0 ord</div>
+                                    <div class="col-center badge-col"><span class="badge">L1</span></div>
+                                </div>`;
+                            flowListAgg.insertAdjacentHTML('afterbegin', rowAggHTML);
+                            if (flowListAgg.children.length > 50) flowListAgg.removeChild(flowListAgg.lastChild);
+                        }
+
+                        const rowElement = document.getElementById(aggObj.elementID);
+                        if (rowElement) {
+                            rowElement.querySelector('.price-col').innerText = avgPrice.toLocaleString('ro-RO', {maximumFractionDigits: 1}) + ' $';
+                            rowElement.querySelector('.qty-col').innerText = aggObj.sumQty.toFixed(2) + ' BTC';
+                            rowElement.querySelector('.count-col').innerText = aggObj.count + ' ord';
+                            rowElement.querySelector('.badge-col').innerHTML = `<span class="badge lvl-${aggLevel}">${sideTextFull} N${aggLevel}</span>`;
+                        }
+                    }
+                }
+            } catch (e) {}
+        };
+    </script>
+</body>
+</html>

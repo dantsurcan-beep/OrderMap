@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrderMap Terminal — Lichiditate & Microstructură</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOP CONTROL BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">ORDERMAP</span>
+      </div>
+
+      <div class="seg-group" id="symbolGroup" title="Scurtături: tastele 1–5">
+        <button class="seg-btn active" data-symbol="BTC">BTC</button>
+        <button class="seg-btn" data-symbol="ETH">ETH</button>
+        <button class="seg-btn" data-symbol="SOL">SOL</button>
+        <button class="seg-btn" data-symbol="UNI">UNI</button>
+        <button class="seg-btn" data-symbol="PEPE">PEPE</button>
+      </div>
+
+      <div class="seg-group source-group" id="sourceGroup">
+        <button class="seg-btn active" data-source="ALL">Agregat</button>
+        <button class="seg-btn" data-source="BN-F">BN-F</button>
+        <button class="seg-btn" data-source="BN-S">BN-S</button>
+        <button class="seg-btn" data-source="OKX">OKX</button>
+      </div>
+
+      <div class="control-inline">
+        <label for="stepSelect">Pas:</label>
+        <select id="stepSelect"></select>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="conn-group">
+        <span class="conn-pill" id="conn-BN-F" title="Binance Futures USDT-M">
+          <i class="status-dot"></i>BN-F <b class="lat">--</b>
+        </span>
+        <span class="conn-pill" id="conn-BN-S" title="Binance Spot">
+          <i class="status-dot"></i>BN-S <b class="lat">--</b>
+        </span>
+        <span class="conn-pill" id="conn-OKX" title="OKX Perpetual Swap">
+          <i class="status-dot"></i>OKX <b class="lat">--</b>
+        </span>
+      </div>
+
+      <div class="clock-box" title="Fus orar Europe/Bucharest">
+        <span id="roClock">--:--:--</span>
+        <span class="session-tag" id="sessionTag">--</span>
+      </div>
+
+      <button class="icon-btn" id="pauseBtn" title="Pauză / Reluare (Space)">⏸ Pauză</button>
+      <button class="icon-btn active-green" id="muteBtn" title="Audio On/Off (M)">🔊 Audio</button>
+      <button class="icon-btn" id="settingsBtn" title="Praguri per monedă & Audio">⚙ Praguri</button>
+
+      <div class="export-wrap">
+        <button class="icon-btn" id="exportBtn" title="Export Alerte & Notițe">⬇ Export</button>
+        <div class="export-menu hidden" id="exportMenu">
+          <button data-export="csv">Export CSV (Excel)</button>
+          <button data-export="json">Export JSON (Complet)</button>
+        </div>
+      </div>
+
+      <button class="icon-btn drawer-toggle" id="drawerBtn" title="Notițe & Jurnal Alerte (N)">
+        📝 Notițe & Alerte <span class="badge-count hidden" id="unreadBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN TERMINAL -->
+  <main class="terminal-grid">
+    <!-- COLUMN 1: DEPTH LADDER -->
+    <section class="panel ladder-panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span>DEPTH LADDER</span>
+          <span class="mini-pill" id="ladderSymBadge">BTC/USDT</span>
+        </div>
+        <div class="panel-tools">
+          <div class="seg-mini" id="ladderModeGroup">
+            <button class="seg-mini-btn active" data-mode="level">Nivel</button>
+            <button class="seg-mini-btn" data-mode="cumulative">Cumul.</button>
+          </div>
+          <button class="mini-action hidden" id="clearPinsBtn" title="Șterge toate nivelurile fixate">✕ Pin</button>
+        </div>
+      </div>
+
+      <div class="ladder-cols">
+        <span>PREȚ</span>
+        <span class="r">DIST %</span>
+        <span class="r">VOLUM USD</span>
+        <span class="r">VÂRSTĂ / Δ</span>
+      </div>
+
+      <div class="ladder-body">
+        <div class="ladder-side asks-list" id="asksList"></div>
+
+        <!-- LIVE MID-PRICE + SPREAD + BASIS -->
+        <div class="mid-strip">
+          <div class="mid-main">
+            <span class="mid-price" id="midPrice">--</span>
+            <span class="spread-pill" id="spreadInfo">Spread: --</span>
+          </div>
+          <div class="mid-sub">
+            <span class="basis-pill" id="basisInfo" title="Diferență Binance Futures minus Binance Spot">Basis F-S: --</span>
+            <span class="top5-pill" id="top5Info" title="Lichiditate Top 5 Bids vs Asks">B/A: --</span>
+          </div>
+        </div>
+
+        <div class="ladder-side bids-list" id="bidsList"></div>
+      </div>
+    </section>
+
+    <!-- COLUMN 2: MINI-HEATMAP CANVAS -->
+    <section class="panel heatmap-panel">
+      <div class="panel-head">
+        <div class="panel-title">
+          <span>MINI-HEATMAP LICHIDITATE</span>
+          <span class="legend-item spoof-leg">◆ SPOOF</span>
+          <span class="legend-item abs-leg">● ABSORBȚIE</span>
+        </div>
+        <div class="panel-tools">
+          <div class="seg-mini" id="hmWindowGroup">
+            <button class="seg-mini-btn" data-min="15">15m</button>
+            <button class="seg-mini-btn active" data-min="20">20m</button>
+            <button class="seg-mini-btn" data-min="30">30m</button>
+          </div>
+          <div class="seg-mini" id="hmPaletteGroup">
+            <button class="seg-mini-btn active" data-palette="thermal">Thermal</button>
+            <button class="seg-mini-btn" data-palette="split">Bid/Ask</button>
+          </div>
+        </div>
+      </div>
+      <div class="heatmap-stage" id="heatmapStage">
+        <canvas id="heatmapCanvas"></canvas>
+        <div class="canvas-tooltip hidden" id="heatmapTooltip"></div>
+      </div>
+    </section>
+
+    <!-- COLUMN 3: MICROSTRUCTURE + WHALE TAPE -->
+    <section class="panel right-panel">
+      <!-- TOP FIXED: MICROSTRUCTURE -->
+      <div class="micro-box">
+        <div class="panel-head">
+          <div class="panel-title"><span>MICROSTRUCTURĂ LIVE</span></div>
+          <span class="mini-muted" id="fundingCountdown">Funding: --</span>
+        </div>
+
+        <!-- OBI Tug-of-War -->
+        <div class="obi-grid">
+          <div class="obi-row">
+            <div class="obi-meta">
+              <span>OBI ±0.5%</span>
+              <span class="obi-val" id="obi05Val">0.0%</span>
+            </div>
+            <div class="tug-bar">
+              <div class="tug-bid" id="obi05BidBar" style="width: 50%"></div>
+              <div class="tug-ask" id="obi05AskBar" style="width: 50%"></div>
+              <div class="tug-mid"></div>
+            </div>
+            <div class="obi-sub">
+              <span class="txt-green" id="obi05BidTxt">$0</span>
+              <span class="txt-red" id="obi05AskTxt">$0</span>
+            </div>
+          </div>
+
+          <div class="obi-row">
+            <div class="obi-meta">
+              <span>OBI ±1.0%</span>
+              <span class="obi-val" id="obi10Val">0.0%</span>
+            </div>
+            <div class="tug-bar">
+              <div class="tug-bid" id="obi10BidBar" style="width: 50%"></div>
+              <div class="tug-ask" id="obi10AskBar" style="width: 50%"></div>
+              <div class="tug-mid"></div>
+            </div>
+            <div class="obi-sub">
+              <span class="txt-green" id="obi10BidTxt">$0</span>
+              <span class="txt-red" id="obi10AskTxt">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CVD Spot vs Futures + Sparkline -->
+        <div class="cvd-section">
+          <div class="cvd-table">
+            <div class="cvd-head">
+              <span>CVD</span>
+              <span class="r">1m</span>
+              <span class="r">5m</span>
+              <span class="r">15m</span>
+            </div>
+            <div class="cvd-line">
+              <span class="cvd-lbl spot-lbl">SPOT</span>
+              <span class="r" id="cvdSpot1m">--</span>
+              <span class="r" id="cvdSpot5m">--</span>
+              <span class="r" id="cvdSpot15m">--</span>
+            </div>
+            <div class="cvd-line">
+              <span class="cvd-lbl fut-lbl">FUTURES</span>
+              <span class="r" id="cvdFut1m">--</span>
+              <span class="r" id="cvdFut5m">--</span>
+              <span class="r" id="cvdFut15m">--</span>
+            </div>
+          </div>
+          <div class="spark-wrap" title="Traiectorie CVD 15m: Cyan = Spot, Portocaliu = Futures">
+            <canvas id="cvdSparkline" width="320" height="44"></canvas>
+          </div>
+        </div>
+
+        <!-- Derivatives: Funding & Open Interest -->
+        <div class="deriv-grid">
+          <div class="deriv-card">
+            <span class="deriv-lbl">FUNDING (BN-F / OKX)</span>
+            <span class="deriv-val" id="fundingVal">-- / --</span>
+          </div>
+          <div class="deriv-card">
+            <span class="deriv-lbl">OPEN INTEREST <i id="oiArrow"></i></span>
+            <span class="deriv-val" id="oiVal">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM SCROLL: WHALE TAPE -->
+      <div class="tape-box">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span>WHALE TAPE (USD)</span>
+            <span class="mini-muted">200ms agg</span>
+          </div>
+          <button class="mini-action" id="clearTapeBtn">Golește</button>
+        </div>
+        <div class="tape-cols">
+          <span>ORA RO</span>
+          <span>BURSĂ</span>
+          <span class="r">PREȚ</span>
+          <span class="r">VALOARE USD</span>
+          <span class="r">NIVEL</span>
+        </div>
+        <div class="tape-list" id="whaleList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING LADDER TOOLTIP (EXCHANGE BREAKDOWN) -->
+  <div class="ladder-tooltip hidden" id="ladderTooltip"></div>
+
+  <!-- COLLAPSIBLE RIGHT DRAWER: NOTES & ALERTS -->
+  <aside class="drawer hidden" id="sideDrawer">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button class="tab-btn active" data-tab="alerts">🔔 Alerte <span id="alertsTabCount">0</span></button>
+        <button class="tab-btn" data-tab="notes">📝 Notițe <span id="notesTabCount">0</span></button>
+      </div>
+      <button class="close-btn" id="closeDrawerBtn">&times;</button>
+    </div>
+
+    <!-- TAB: ALERTS -->
+    <div class="drawer-pane" id="paneAlerts">
+      <div class="pane-toolbar">
+        <div class="seg-mini" id="alertFilterGroup">
+          <button class="seg-mini-btn active" data-filter="ALL">Toate</button>
+          <button class="seg-mini-btn" data-filter="SPOOF">SPOOF</button>
+          <button class="seg-mini-btn" data-filter="ABSORBȚIE">ABSORBȚIE</button>
+          <button class="seg-mini-btn" data-filter="WHALE">BALENE</button>
+        </div>
+        <button class="mini-action danger" id="clearAlertsBtn">Golește</button>
+      </div>
+      <div class="drawer-scroll" id="alertsList">
+        <div class="empty-msg">Nicio alertă înregistrată încă...</div>
+      </div>
+    </div>
+
+    <!-- TAB: NOTES -->
+    <div class="drawer-pane hidden" id="paneNotes">
+      <div class="legacy-banner hidden" id="legacyBanner">
+        <span id="legacyBannerText">Am detectat notițe vechi din aplicația anterioară.</span>
+        <button class="mini-action accent" id="importLegacyBtn">Importă acum</button>
+      </div>
+
+      <div class="notes-composer">
+        <textarea id="noteInput" rows="3" placeholder="Scrie observația ta (Ctrl+Enter pentru salvare)..."></textarea>
+        <div class="notes-actions">
+          <button class="btn-quick" id="insertLiveStatsBtn" title="Inserează valorile live curente">⚡ Inserare Valori Live</button>
+          <div class="notes-actions-right">
+            <button class="mini-action danger" id="clearNotesBtn">Șterge tot</button>
+            <button class="btn-primary" id="addNoteBtn">Salvează</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer-scroll" id="notesList">
+        <div class="empty-msg">Nicio notiță salvată încă...</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>⚙ Configurare Praguri (<span id="settingsSymTitle">BTC</span>) & Audio</h3>
+        <button class="close-btn" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-section">
+          <h4>Ziduri Majore & Detectoare</h4>
+          <div class="form-grid">
+            <label>Prag Zid Major (USD)
+              <input type="number" id="cfgWallUsd" step="5000" min="1000" />
+            </label>
+            <label>Multiplicator vs. Media 20 niv. (3x–5x)
+              <input type="number" id="cfgWallMult" step="0.1" min="2" max="10" />
+            </label>
+            <label>Spoof — Distanță max față de preț (%)
+              <input type="number" id="cfgSpoofDist" step="0.01" min="0.02" max="2" />
+            </label>
+            <label>Spoof — Retragere minimă (%)
+              <input type="number" id="cfgSpoofDrop" step="5" min="40" max="95" />
+            </label>
+            <label>Spoof — Max executat pe tape (%)
+              <input type="number" id="cfgSpoofTraded" step="5" min="5" max="50" />
+            </label>
+            <label>Absorbție — Multiplicator agresiv (2x–3x)
+              <input type="number" id="cfgAbsMult" step="0.1" min="1.5" max="8" />
+            </label>
+            <label>Absorbție — Volum minim USD
+              <input type="number" id="cfgAbsMinUsd" step="5000" min="2000" />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Whale Tape — Trepte Intensitate (USD)</h4>
+          <div class="form-grid four-col">
+            <label>Nivel 1 (N1)
+              <input type="number" id="cfgTier1" step="1000" min="500" />
+            </label>
+            <label>Nivel 2 (N2)
+              <input type="number" id="cfgTier2" step="5000" min="1000" />
+            </label>
+            <label>Nivel 3 (N3)
+              <input type="number" id="cfgTier3" step="10000" min="2000" />
+            </label>
+            <label>Nivel 4 (N4)
+              <input type="number" id="cfgTier4" step="25000" min="5000" />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Motor Audio Hibrid (Anti-Spam 150ms)</h4>
+          <div class="form-grid">
+            <label>Mod Sunet Whale Tape
+              <select id="cfgAudioMode">
+                <option value="synth">Sintetizator Web Audio API (ton ascuțit Buy / grav Sell)</option>
+                <option value="wav">Fișiere Clasice (buy.wav / sell.wav)</option>
+              </select>
+            </label>
+            <label>Volum (<span id="cfgVolLabel">65%</span>)
+              <input type="range" id="cfgAudioVol" min="0.05" max="1" step="0.05" />
+            </label>
+          </div>
+          <div class="audio-test-row">
+            <button class="mini-action" id="testBuyAudio">▶ Test Buy</button>
+            <button class="mini-action" id="testSellAudio">▶ Test Sell</button>
+            <button class="mini-action" id="testSpoofAudio">▶ Test SPOOF</button>
+            <button class="mini-action" id="testAbsAudio">▶ Test ABSORBȚIE</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="hint-text">Scurtături: 1–5 Simbol · Space Pauză · M Audio · N Notițe & Alerte · Click pe preț = Pin · Shift+Click = Notă</span>
+        <button class="btn-primary" id="saveSettingsBtn">Salvează pe Disc</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/audio.js"></script>
+  <script src="/heatmap.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

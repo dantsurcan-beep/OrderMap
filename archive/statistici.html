@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Tablou Statistici Live & Notițe</title>
+    <style>
+        body { background-color: #0f1115; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        .main-container { width: 100%; max-width: 1200px; display: flex; flex-direction: column; gap: 20px; }
+
+        .dashboard { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; background: #16181d; padding: 20px; border-radius: 10px; border: 1px solid #23262f; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .stat-card { background: #1a1c23; border: 1px solid #2a2d35; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: 0.3s; }
+        .stat-card:hover { border-color: #3f4450; background: #1e2129; transform: translateY(-2px); }
+        
+        .stat-title { font-size: 12px; color: #8892a0; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; display: flex; align-items: center; gap: 5px; }
+        .stat-value { font-size: 20px; font-weight: bold; font-family: 'Consolas', monospace; color: #ffffff; text-shadow: 0 0 10px rgba(255,255,255,0.1); display: flex; align-items: center; gap: 6px; }
+        
+        .highlight-funding { color: #d8b4fe; text-shadow: 0 0 10px rgba(216, 180, 254, 0.2); }
+        .highlight-index { color: #00ffcc; text-shadow: 0 0 10px rgba(0, 255, 204, 0.2); }
+
+        /* Indicator Delta (Săgeată OI) */
+        .delta-indicator { font-size: 14px; font-weight: bold; }
+        .delta-up { color: #00e676; }
+        .delta-down { color: #ff3366; }
+
+        /* Secțiunea de Notițe */
+        .notes-section { background: #16181d; padding: 20px; border-radius: 10px; border: 1px solid #23262f; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 15px; }
+        .notes-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #23262f; padding-bottom: 10px; }
+        .notes-header h2 { margin: 0; font-size: 16px; color: #00ffcc; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .notes-input-area { display: flex; flex-direction: column; gap: 10px; }
+        .notes-input-box { display: flex; gap: 10px; }
+        .notes-input-box textarea { flex-grow: 1; background: #1a1c23; border: 1px solid #2a2d35; color: #fff; padding: 10px; border-radius: 6px; font-family: inherit; font-size: 13px; resize: vertical; min-height: 60px; outline: none; }
+        .notes-input-box textarea:focus { border-color: #00ffcc; }
+        
+        .notes-actions-bar { display: flex; justify-content: space-between; align-items: center; }
+        .btn-quick-insert { background: #2b2f38; color: #00ffcc; border: 1px solid #333843; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+        .btn-quick-insert:hover { background: #3b404d; }
+
+        .notes-buttons-right { display: flex; gap: 10px; }
+        .btn-add { background: #00c087; color: #fff; border: none; padding: 6px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-add:hover { background: #00a070; }
+        
+        .btn-clear-all { background: #e74c3c; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .btn-clear-all:hover { background: #c0392b; }
+
+        .notes-list { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+        .note-item { background: #1a1c23; border: 1px solid #2a2d35; padding: 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; font-family: 'Consolas', monospace; }
+        .note-content-box { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; }
+        .note-meta { font-size: 11px; color: #8892a0; }
+        .note-text { font-size: 13px; color: #fff; white-space: pre-wrap; word-break: break-word; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        .btn-delete { background: transparent; border: 1px solid #ff3366; color: #ff3366; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold; transition: 0.2s; flex-shrink: 0; }
+        .btn-delete:hover { background: #ff3366; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <!-- Panoul de Statistici sus -->
+        <div class="dashboard">
+            <div class="stat-card">
+                <div class="stat-title">Preț Index</div>
+                <div class="stat-value highlight-index" id="val-index">--- $</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">
+                    Open Interest 
+                    <span id="oi-delta" class="delta-indicator"></span>
+                </div>
+                <div class="stat-value" id="val-oi">--- BTC</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Volum (24h)</div>
+                <div class="stat-value" id="val-vol">--- BTC</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Funding Actual (/hr)</div>
+                <div class="stat-value highlight-funding" id="val-fr">--- %</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-title">Funding Următor</div>
+                <div class="stat-value highlight-funding" id="val-fr-next">--- %</div>
+            </div>
+        </div>
+
+        <!-- Zona de Notițe dedesubt -->
+        <div class="notes-section">
+            <div class="notes-header">
+                <h2>📝 Carnet de Notițe & Observații Live</h2>
+                <button class="btn-clear-all" onclick="clearAllNotes()">Șterge Toate Notițele</button>
+            </div>
+            
+            <div class="notes-input-area">
+                <div class="notes-input-box">
+                    <textarea id="noteInput" placeholder="Scrie o notiță aici sau folosește butonul de inserare rapidă..."></textarea>
+                </div>
+                <div class="notes-actions-bar">
+                    <button class="btn-quick-insert" onclick="insertQuickStats()">⚡ Inserare Valori Live (Preț & OI)</button>
+                    <div class="notes-buttons-right">
+                        <button class="btn-add" onclick="addNote()">Adaugă Notiță</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notes-list" id="notesList">
+                <div style="color: #666; text-align: center; padding: 15px; font-family: sans-serif;">Nicio notiță adăugată încă...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GESTIONARE STATISTICI & DELTA OI ---
+        let lastOpenInterest = null;
+        let currentRawIndex = 0;
+        let currentRawOI = 0;
+
+        function formatEuropean(num, decimals = 0) {
+            if (isNaN(num)) return "---";
+            let fixed = num.toFixed(decimals);
+            let parts = fixed.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+            return parts.join(',');
+        }
+
+        const ws = new WebSocket('ws://localhost:8082');
+
+        ws.onopen = () => console.log("Conectat la Motorul de Statistici (Port 8082)");
+
+        ws.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                
+                if (data.feed === 'ticker') {
+                    const pret = data.markPrice || data.indexPrice || data.last || data.index;
+                    if (pret) {
+                        currentRawIndex = pret;
+                        document.getElementById('val-index').innerText = formatEuropean(pret, 1) + ' $';
+                    }
+                    
+                    if (data.openInterest) {
+                        currentRawOI = data.openInterest;
+                        document.getElementById('val-oi').innerText = formatEuropean(Math.round(data.openInterest)) + ' BTC';
+
+                        // Logică Delta Open Interest
+                        const deltaEl = document.getElementById('oi-delta');
+                        if (lastOpenInterest !== null) {
+                            if (data.openInterest > lastOpenInterest) {
+                                deltaEl.innerHTML = "▲";
+                                deltaEl.className = "delta-indicator delta-up";
+                            } else if (data.openInterest < lastOpenInterest) {
+                                deltaEl.innerHTML = "▼";
+                                deltaEl.className = "delta-indicator delta-down";
+                            }
+                        }
+                        lastOpenInterest = data.openInterest;
+                    }
+                    
+                    const volum = data.volume || data.vol_24h;
+                    if (volum) {
+                        document.getElementById('val-vol').innerText = formatEuropean(Math.round(volum)) + ' BTC';
+                    }
+                    
+                    const fundingActual = data.funding_rate !== undefined ? data.funding_rate : data.fundingRate;
+                    if (fundingActual !== undefined && fundingActual !== null) {
+                        let valFinala = fundingActual < 0.01 ? fundingActual * 100 : fundingActual / 1000;
+                        document.getElementById('val-fr').innerText = valFinala.toFixed(5) + ' %';
+                    }
+                    
+                    const fundingUrmator = data.funding_rate_prediction !== undefined ? data.funding_rate_prediction : data.fundingRatePrediction;
+                    if (fundingUrmator !== undefined && fundingUrmator !== null) {
+                        let valFinalaNext = fundingUrmator < 0.01 ? fundingUrmator * 100 : fundingUrmator / 1000;
+                        document.getElementById('val-fr-next').innerText = valFinalaNext.toFixed(5) + ' %';
+                    }
+                }
+            } catch (e) {}
+        };
+
+        // --- FUNCȚIE INSERARE RAPIDĂ VALORI LIVE ÎN TEXTAREA ---
+        function insertQuickStats() {
+            const input = document.getElementById('noteInput');
+            const pretText = currentRawIndex ? currentRawIndex.toFixed(1) + '$' : '---';
+            const oiText = currentRawOI ? Math.round(currentRawOI) + ' BTC' : '---';
+            
+            const snippet = `[Preț: ${pretText} | OI: ${oiText}] `;
+            
+            if (input.value.length > 0 && !input.value.endsWith(' ')) {
+                input.value += ' ' + snippet;
+            } else {
+                input.value += snippet;
+            }
+            input.focus();
+        }
+
+        // --- GESTIONARE NOTIȚE (LOCALSTORAGE) ---
+        let notes = JSON.parse(localStorage.getItem('kraken_stat_notes')) || [];
+
+        function saveNotes() {
+            localStorage.setItem('kraken_stat_notes', JSON.stringify(notes));
+            renderNotes();
+        }
+
+        function addNote() {
+            const input = document.getElementById('noteInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = new Date();
+            const timeString = now.toLocaleDateString('ro-RO') + ' ' + now.toTimeString().split(' ')[0];
+
+            notes.unshift({
+                id: Date.now(),
+                time: timeString,
+                text: text
+            });
+
+            input.value = '';
+            saveNotes();
+        }
+
+        function deleteNote(id) {
+            notes = notes.filter(note => note.id !== id);
+            saveNotes();
+        }
+
+        function clearAllNotes() {
+            if (confirm("Sigur dorești să ștergi toate notițele?")) {
+                notes = [];
+                saveNotes();
+            }
+        }
+
+        function renderNotes() {
+            const container = document.getElementById('notesList');
+            if (notes.length === 0) {
+                container.innerHTML = '<div style="color: #666; text-align: center; padding: 15px; font-family: sans-serif;">Nicio notiță adăugată încă...</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            notes.forEach((note, index) => {
+                const noteNumber = notes.length - index;
+                
+                const item = document.createElement('div');
+                item.className = 'note-item';
+                item.innerHTML = `
+                    <div class="note-content-box">
+                        <div class="note-meta">#${noteNumber} &bull; ${note.time}</div>
+                        <div class="note-text">${note.text}</div>
+                    </div>
+                    <button class="btn-delete" onclick="deleteNote(${note.id})">Șterge</button>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        renderNotes();
+    </script>
+</body>
+</html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Harta Ordinelor (Ultra-Compact)</title>
+    <style>
+        body { background-color: #0f1115; color: #ffffff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 10px; height: 100vh; box-sizing: border-box; overflow: hidden; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; background: #16181d; padding: 8px 15px; border-radius: 6px; border: 1px solid #23262f; margin-bottom: 10px; }
+        h1 { font-size: 15px; margin: 0; color: #00ffcc; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .controls { display: flex; gap: 15px; align-items: center; font-size: 12px; color: #a0a5b1; }
+        .control-group { display: flex; align-items: center; gap: 5px; }
+        select { background: #1f2229; color: #fff; border: 1px solid #333843; padding: 4px 8px; border-radius: 4px; font-weight: bold; cursor: pointer; outline: none; font-size: 12px; }
+        
+        .market-price-box { font-weight: bold; font-size: 13px; color: #ffd700; background: #1f2229; padding: 4px 10px; border-radius: 4px; border: 1px solid #333843; font-family: 'Consolas', monospace; }
+        .alerts-btn { background-color: #2b2f38; color: white; border: 1px solid #444; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+        .alerts-btn:hover { background-color: #3b404d; }
+        .alert-badge { background: #ff4d4d; color: white; border-radius: 50%; padding: 1px 6px; font-size: 10px; display: none; }
+
+        .pause-btn { background-color: #f39c12; color: white; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; transition: 0.2s; }
+        .pause-btn:hover { opacity: 0.9; }
+
+        .book-container { display: flex; gap: 10px; height: calc(100vh - 65px); }
+        .column { flex: 1; background: #16181d; border-radius: 6px; border: 1px solid #23262f; padding: 10px; display: flex; flex-direction: column; overflow: hidden; }
+        
+        .col-title { text-align: center; font-weight: bold; padding-bottom: 8px; font-size: 12px; border-bottom: 1px solid #23262f; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .title-sell { color: #ff3366; }
+        .title-buy { color: #00e676; }
+        .sum-badge { background: #1f2229; padding: 2px 6px; border-radius: 4px; font-family: 'Consolas', monospace; font-size: 11px; border: 1px solid #333843; }
+
+        .list-container { display: flex; flex-direction: column; gap: 2px; overflow-y: hidden; }
+        .row { display: flex; align-items: stretch; height: 21px; font-family: 'Consolas', monospace; font-size: 12px; border: 1px solid transparent; }
+        
+        .price-col { width: 65px; display: flex; align-items: center; font-weight: bold; color: #d1d4dc; transition: 0.2s; }
+        .vol-col { flex-grow: 1; position: relative; display: flex; align-items: center; background: #1a1c23; border-radius: 2px; overflow: hidden; }
+        
+        .highlight-ask { background: rgba(235, 77, 92, 0.1); border: 1px solid rgba(235, 77, 92, 0.4); border-radius: 3px; }
+        .highlight-bid { background: rgba(0, 192, 135, 0.1); border: 1px solid rgba(0, 192, 135, 0.4); border-radius: 3px; }
+        .highlight-ask .price-col, .highlight-bid .price-col { color: #ffd700; font-size: 14px; text-shadow: 0 0 5px rgba(255, 215, 0, 0.5); }
+        
+        .bar { position: absolute; left: 0; top: 0; bottom: 0; z-index: 1; transition: width 0.15s ease-out; }
+        .bar-sell { background-color: #eb4d5c; }
+        .bar-buy { background-color: #00c087; }
+        
+        .vol-text { position: relative; z-index: 2; margin-left: 8px; font-weight: bold; color: #ffffff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5); }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: #16181d; border: 1px solid #333843; width: 680px; max-height: 80vh; border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .modal-header { padding: 12px 15px; background: #1f2229; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333843; }
+        .modal-header h3 { margin: 0; color: #00ffcc; font-size: 14px; }
+        .modal-header-actions { display: flex; align-items: center; gap: 10px; }
+        .clear-log-btn { background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold; transition: 0.2s; }
+        .clear-log-btn:hover { background: #c0392b; }
+        .close-modal-btn { background: transparent; border: none; color: #a0a5b1; font-size: 18px; cursor: pointer; }
+        .close-modal-btn:hover { color: #fff; }
+        .modal-body { padding: 15px; overflow-y: auto; flex-grow: 1; font-family: 'Consolas', monospace; font-size: 12px; color: #ddd; display: flex; flex-direction: column; gap: 6px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗺️ HARTA ORDINELOR (PF_XBTUSD)</h1>
+        <div class="controls">
+            <div class="market-price-box">Preț: <span id="liveMarketPrice">--</span> $</div>
+
+            <button id="alertsBtn" class="alerts-btn">
+                🔔 Jurnal Alerte <span id="alertBadge" class="alert-badge">0</span>
+            </button>
+
+            <button id="pauseBtn" class="pause-btn" onclick="togglePause()">⏸️ Pauză</button>
+            
+            <div class="control-group">
+                <label>Niveluri Sumă:</label>
+                <select id="topLevelsSelect" onchange="saveSettingsAndRender()">
+                    <option value="3">Top 3</option>
+                    <option value="5" selected>Top 5</option>
+                    <option value="10">Top 10</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Grupare Prețuri:</label>
+                <select id="stepSelect" onchange="saveSettingsAndRender()">
+                    <option value="10">Din 10$ în 10$</option>
+                    <option value="25" selected>Din 25$ în 25$</option>
+                    <option value="50">Din 50$ în 50$</option>
+                    <option value="100">Din 100$ în 100$</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>Rază Preț:</label>
+                <select id="rangeSelect" onchange="saveSettingsAndRender()">
+                    <option value="250">± 250$</option>
+                    <option value="500" selected>± 500$</option>
+                    <option value="1000">± 1000$</option>
+                    <option value="2000">± 2000$</option>
+                </select>
+            </div>
+        </div>
+    </div>
+    
+    <div class="book-container">
+        <div class="column">
+            <div class="col-title title-sell">
+                <span>🔴 ZIDURI DE VÂNZARE (ASKS)</span>
+                <span class="sum-badge" id="sumAsks">Sumă: 0.00 BTC</span>
+            </div>
+            <div class="list-container" id="asks"></div>
+        </div>
+
+        <div class="column">
+            <div class="col-title title-buy">
+                <span>🟢 ZIDURI DE CUMPĂRARE (BIDS)</span>
+                <span class="sum-badge" id="sumBids">Sumă: 0.00 BTC</span>
+            </div>
+            <div class="list-container" id="bids"></div>
+        </div>
+    </div>
+
+    <div id="alertsModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📋 JURNAL ALERTE - RETRAGERE ZIDURI (BALENE)</h3>
+                <div class="modal-header-actions">
+                    <button class="clear-log-btn" onclick="clearAlertsLog()">🗑️ Golește Jurnalul</button>
+                    <button id="closeModalBtn" class="close-modal-btn">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body" id="alertsLogList">
+                <div style="color: #666; text-align: center; padding: 20px;">Nicio alertă înregistrată încă...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadSettings() {
+            const savedStep = localStorage.getItem('kraken_stepSelect');
+            const savedRange = localStorage.getItem('kraken_rangeSelect');
+            const savedLevels = localStorage.getItem('kraken_topLevelsSelect');
+            
+            if (savedStep) document.getElementById('stepSelect').value = savedStep;
+            if (savedRange) document.getElementById('rangeSelect').value = savedRange;
+            if (savedLevels) document.getElementById('topLevelsSelect').value = savedLevels;
+        }
+
+        function saveSettingsAndRender() {
+            const stepVal = document.getElementById('stepSelect').value;
+            const rangeVal = document.getElementById('rangeSelect').value;
+            const levelsVal = document.getElementById('topLevelsSelect').value;
+            
+            localStorage.setItem('kraken_stepSelect', stepVal);
+            localStorage.setItem('kraken_rangeSelect', rangeVal);
+            localStorage.setItem('kraken_topLevelsSelect', levelsVal);
+            
+            renderBook();
+        }
+
+        loadSettings();
+
+        const alertsModal = document.getElementById('alertsModal');
+        const alertsBtn = document.getElementById('alertsBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const alertBadge = document.getElementById('alertBadge');
+        const alertsLogList = document.getElementById('alertsLogList');
+
+        let unreadAlertsCount = 0;
+        let totalAlertsStored = 0;
+        const MAX_ALERTS_KEPT = 100;
+
+        alertsBtn.addEventListener('click', () => {
+            alertsModal.style.display = 'flex';
+            unreadAlertsCount = 0;
+            alertBadge.style.display = 'none';
+            alertBadge.textContent = '0';
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            alertsModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === alertsModal) {
+                alertsModal.style.display = 'none';
+            }
+        });
+
+        function clearAlertsLog() {
+            alertsLogList.innerHTML = '<div style="color: #666; text-align: center; padding: 20px;">Nicio alertă înregistrată încă...</div>';
+            totalAlertsStored = 0;
+            unreadAlertsCount = 0;
+            alertBadge.style.display = 'none';
+            alertBadge.textContent = '0';
+        }
+
+        function playWallPullAlertSound() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                function beep(freq, time, delay) {
+                    setTimeout(() => {
+                        let osc = audioCtx.createOscillator();
+                        let gain = audioCtx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + time);
+                    }, delay);
+                }
+                beep(880, 0.08, 0);
+                beep(1320, 0.12, 120);
+            } catch (e) {}
+        }
+
+        function logWallPullAlert(side, price, oldVol, newVol) {
+            const now = new Date();
+            const timeString = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+            
+            if (totalAlertsStored === 0 && alertsLogList.innerHTML.includes('Nicio alertă')) {
+                alertsLogList.innerHTML = '';
+            }
+
+            const sideText = side === 'buy' ? '🟢 Zid Cumpărare Retras' : '🔴 Zid Vânzare Retras';
+            const sideColor = side === 'buy' ? '#00e676' : '#ff3366';
+
+            const rowItem = document.createElement('div');
+            rowItem.style.cssText = "padding: 8px; background: #1a1c23; border-radius: 4px; border-left: 3px solid " + sideColor + "; display: flex; justify-content: space-between; align-items: center;";
+            rowItem.innerHTML = `
+                <div>
+                    <span style="color: #888;">[${timeString}]</span> 
+                    <strong style="color: ${sideColor};">${sideText}</strong> la prețul <b>${price}$</b>
+                </div>
+                <div style="color: #ffd700; font-size: 11px;">
+                    Scăzut de la ${oldVol.toFixed(2)} la ${newVol.toFixed(2)} BTC
+                </div>
+            `;
+            
+            alertsLogList.prepend(rowItem);
+            totalAlertsStored++;
+
+            if (totalAlertsStored > MAX_ALERTS_KEPT) {
+                alertsLogList.removeChild(alertsLogList.lastChild);
+                totalAlertsStored = MAX_ALERTS_KEPT;
+            }
+
+            unreadAlertsCount++;
+            alertBadge.textContent = unreadAlertsCount;
+            alertBadge.style.display = 'inline-block';
+
+            playWallPullAlertSound();
+        }
+
+        let isPaused = false;
+        function togglePause() {
+            isPaused = !isPaused;
+            const btn = document.getElementById('pauseBtn');
+            if (isPaused) {
+                btn.innerText = "▶️ Reia";
+                btn.style.backgroundColor = "#27ae60";
+            } else {
+                btn.innerText = "⏸️ Pauză";
+                btn.style.backgroundColor = "#f39c12";
+            }
+        }
+
+        let bidsMap = {};
+        let asksMap = {};
+        let previousBids = {};
+        let previousAsks = {};
+        const WALL_THRESHOLD = 40.0; 
+
+        const ws = new WebSocket('ws://localhost:8080');
+
+        ws.onmessage = function(event) {
+            if (isPaused) return;
+            try {
+                const data = JSON.parse(event.data);
+                if (data.market_price !== undefined) {
+                    document.getElementById('liveMarketPrice').textContent = data.market_price.toLocaleString();
+                }
+                if (data.price !== undefined && data.qty !== undefined) {
+                    const map = data.side === 'buy' ? bidsMap : asksMap;
+                    if (data.qty === 0) {
+                        delete map[data.price];
+                    } else {
+                        map[data.price] = data.qty;
+                    }
+                }
+            } catch (e) {}
+        };
+
+        function renderBook() {
+            const stepSize = parseInt(document.getElementById('stepSelect').value);
+            const range = parseInt(document.getElementById('rangeSelect').value);
+            const topLevelsCount = parseInt(document.getElementById('topLevelsSelect').value);
+
+            const bidPrices = Object.keys(bidsMap).map(Number);
+            const askPrices = Object.keys(asksMap).map(Number);
+            
+            if (bidPrices.length === 0 || askPrices.length === 0) return;
+            
+            const highestBid = Math.max(...bidPrices);
+            const lowestAsk = Math.min(...askPrices);
+            const midPrice = (highestBid + lowestAsk) / 2;
+
+            document.getElementById('liveMarketPrice').textContent = midPrice.toFixed(1);
+
+            const maxPrice = midPrice + range;
+            const minPrice = midPrice - range;
+
+            let groupedAsks = {};
+            for (let price in asksMap) {
+                let p = parseFloat(price);
+                if (p >= minPrice && p <= maxPrice) {
+                    let bucket = Math.ceil(p / stepSize) * stepSize;
+                    groupedAsks[bucket] = (groupedAsks[bucket] || 0) + asksMap[price];
+                }
+            }
+
+            for (let price in groupedAsks) {
+                let currentVol = groupedAsks[price];
+                let prevVol = previousAsks[price] || 0;
+                if (prevVol >= WALL_THRESHOLD && currentVol < (prevVol * 0.3)) {
+                    logWallPullAlert('sell', price, prevVol, currentVol);
+                }
+            }
+            previousAsks = { ...groupedAsks };
+            let sortedAsks = Object.keys(groupedAsks).map(Number).sort((a, b) => a - b);
+
+            let groupedBids = {};
+            for (let price in bidsMap) {
+                let p = parseFloat(price);
+                if (p >= minPrice && p <= maxPrice) {
+                    let bucket = Math.floor(p / stepSize) * stepSize;
+                    groupedBids[bucket] = (groupedBids[bucket] || 0) + bidsMap[price];
+                }
+            }
+
+            for (let price in groupedBids) {
+                let currentVol = groupedBids[price];
+                let prevVol = previousBids[price] || 0;
+                if (prevVol >= WALL_THRESHOLD && currentVol < (prevVol * 0.3)) {
+                    logWallPullAlert('buy', price, prevVol, currentVol);
+                }
+            }
+            previousBids = { ...groupedBids };
+            let sortedBids = Object.keys(groupedBids).map(Number).sort((a, b) => b - a);
+
+            // --- CALCUL SUMĂ TOP NIVELURI APROPIATE ---
+            let sumAsksVal = 0;
+            for (let i = 0; i < Math.min(topLevelsCount, sortedAsks.length); i++) {
+                sumAsksVal += groupedAsks[sortedAsks[i]];
+            }
+            document.getElementById('sumAsks').innerText = `Sumă Top ${topLevelsCount}: ${sumAsksVal.toFixed(2)} BTC`;
+
+            let sumBidsVal = 0;
+            for (let i = 0; i < Math.min(topLevelsCount, sortedBids.length); i++) {
+                sumBidsVal += groupedBids[sortedBids[i]];
+            }
+            document.getElementById('sumBids').innerText = `Sumă Top ${topLevelsCount}: ${sumBidsVal.toFixed(2)} BTC`;
+
+            let maxVol = 0.001;
+            sortedAsks.forEach(p => maxVol = Math.max(maxVol, groupedAsks[p]));
+            sortedBids.forEach(p => maxVol = Math.max(maxVol, groupedBids[p]));
+
+            const asksDiv = document.getElementById('asks');
+            asksDiv.innerHTML = '';
+            sortedAsks.forEach((price, index) => {
+                let vol = groupedAsks[price];
+                let fill = Math.min((vol / maxVol) * 100, 100);
+                let isTop = (index === 0) ? 'highlight-ask' : '';
+                
+                asksDiv.innerHTML += `
+                    <div class="row ${isTop}">
+                        <div class="price-col">${price}$</div>
+                        <div class="vol-col">
+                            <div class="bar bar-sell" style="width: ${fill}%"></div>
+                            <div class="vol-text">${vol.toFixed(2)} BTC</div>
+                        </div>
+                    </div>`;
+            });
+
+            const bidsDiv = document.getElementById('bids');
+            bidsDiv.innerHTML = '';
+            sortedBids.forEach((price, index) => {
+                let vol = groupedBids[price];
+                let fill = Math.min((vol / maxVol) * 100, 100);
+                let isTop = (index === 0) ? 'highlight-bid' : '';
+                
+                bidsDiv.innerHTML += `
+                    <div class="row ${isTop}">
+                        <div class="price-col">${price}$</div>
+                        <div class="vol-col">
+                            <div class="bar bar-buy" style="width: ${fill}%"></div>
+                            <div class="vol-text">${vol.toFixed(2)} BTC</div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        setInterval(renderBook, 250);
+    </script>
+</body>
+</html>
