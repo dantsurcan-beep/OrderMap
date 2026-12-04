@@ -18,6 +18,9 @@
   let unreadAlerts = 0;
   let drawerOpen = false;
   let activeDrawerTab = 'alerts';
+  let maximizedPanel = null; // 'ladder' | 'heatmap' | 'micro' | null
+  let lastCvdSpot = [];
+  let lastCvdFut = [];
 
   const audio = new window.HybridAudioEngine();
   const heatmap = new window.LiquidityHeatmap(
@@ -431,14 +434,40 @@
     setCell('cvdFut5m', cvd.m5.futures);
     setCell('cvdFut15m', cvd.m15.futures);
 
-    drawCvdSparkline(cvd.sparkSpot || [], cvd.sparkFut || []);
+    lastCvdSpot = cvd.sparkSpot || [];
+    lastCvdFut = cvd.sparkFut || [];
+    drawCvdSparkline(lastCvdSpot, lastCvdFut);
+  }
+
+  function resizeCvdSparkline(redraw = true) {
+    const canvas = $('cvdSparkline');
+    if (!canvas || !canvas.parentElement) return;
+    const parent = canvas.parentElement;
+    const w = parent.clientWidth;
+    const h = parent.clientHeight;
+    if (w === 0 || h === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas._logicalW = w;
+    canvas._logicalH = h;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (redraw) {
+      drawCvdSparkline(lastCvdSpot, lastCvdFut);
+    }
   }
 
   function drawCvdSparkline(spotArr, futArr) {
     const canvas = $('cvdSparkline');
+    if (!canvas) return;
+    if (!canvas._logicalW || !canvas._logicalH) {
+      resizeCvdSparkline(false);
+    }
+    const w = canvas._logicalW || canvas.clientWidth || 320;
+    const h = canvas._logicalH || canvas.clientHeight || 44;
+    if (w === 0 || h === 0) return;
     const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
     const all = [...spotArr, ...futArr, 0];
@@ -942,7 +971,67 @@
     wsSend({ action: 'update_ui', patch: { heatmapMinutes: Number(btn.dataset.min) } });
   });
 
-  // Keyboard Shortcuts: 1-5 Symbols, Space Pause, M Mute, N Drawer, Esc Close Modals
+  // --- PANEL MAXIMIZE / RESTORE ---
+  function triggerPanelsResize() {
+    const runResize = () => {
+      window.dispatchEvent(new Event('resize'));
+      heatmap.resize();
+      resizeCvdSparkline(true);
+      if (latestSnapshot) {
+        renderLadder(latestSnapshot);
+      }
+    };
+    runResize();
+    requestAnimationFrame(runResize);
+  }
+
+  function setMaximizedPanel(panelKey) {
+    const next = panelKey && panelKey !== maximizedPanel ? panelKey : null;
+    maximizedPanel = next;
+
+    const grid = $('terminalGrid');
+    grid.classList.toggle('has-maximized', Boolean(maximizedPanel));
+
+    document.querySelectorAll('#terminalGrid > .panel[data-panel]').forEach((panel) => {
+      panel.classList.toggle('is-maximized', panel.dataset.panel === maximizedPanel);
+    });
+
+    document.querySelectorAll('.panel-max-btn[data-max-panel]').forEach((btn) => {
+      const active = btn.dataset.maxPanel === maximizedPanel;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.title = active ? 'Restaurează layout 3 coloane (Esc)' : 'Mărește panoul';
+      const expandIcon = btn.querySelector('.icon-expand');
+      const restoreIcon = btn.querySelector('.icon-restore');
+      if (expandIcon) expandIcon.classList.toggle('hidden', active);
+      if (restoreIcon) restoreIcon.classList.toggle('hidden', !active);
+    });
+
+    ladderTooltip.classList.add('hidden');
+    $('heatmapTooltip').classList.add('hidden');
+    triggerPanelsResize();
+  }
+
+  document.querySelectorAll('.panel-max-btn[data-max-panel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setMaximizedPanel(btn.dataset.maxPanel);
+    });
+  });
+
+  // Keep CVD sparkline & ladder crisp on window or container resize
+  const sparkParent = $('cvdSparkline')?.parentElement;
+  if (sparkParent && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resizeCvdSparkline(true)).observe(sparkParent);
+  }
+  window.addEventListener('resize', () => {
+    resizeCvdSparkline(true);
+    if (latestSnapshot) {
+      renderLadder(latestSnapshot);
+    }
+  });
+  resizeCvdSparkline(false);
+
+  // Keyboard Shortcuts: 1-5 Symbols, Space Pause, M Mute, N Drawer, Esc Close Modals / Restore Panel
   document.addEventListener('keydown', (e) => {
     const tag = (e.target.tagName || '').toUpperCase();
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
@@ -965,8 +1054,14 @@
     } else if (e.key === 'n' || e.key === 'N') {
       $('drawerBtn').click();
     } else if (e.key === 'Escape') {
-      $('settingsModal').classList.add('hidden');
-      closeDrawer();
+      const settingsModal = $('settingsModal');
+      if (!settingsModal.classList.contains('hidden')) {
+        settingsModal.classList.add('hidden');
+      } else if (drawerOpen) {
+        closeDrawer();
+      } else if (maximizedPanel) {
+        setMaximizedPanel(null);
+      }
     }
   });
 

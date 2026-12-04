@@ -67,15 +67,15 @@
       </div>
 
       <button class="icon-btn drawer-toggle" id="drawerBtn" title="Notițe & Jurnal Alerte (N)">
-        📝 Notițe & Alerte <span class="badge-count hidden" id="unreadBadge">0</span>
+        📝 Notițe<span class="drawer-btn-ext"> &amp; Alerte</span> <span class="badge-count hidden" id="unreadBadge">0</span>
       </button>
     </div>
   </header>
 
   <!-- MAIN 3-COLUMN TERMINAL -->
-  <main class="terminal-grid">
+  <main class="terminal-grid" id="terminalGrid">
     <!-- COLUMN 1: DEPTH LADDER -->
-    <section class="panel ladder-panel">
+    <section class="panel ladder-panel" data-panel="ladder">
       <div class="panel-head">
         <div class="panel-title">
           <span>DEPTH LADDER</span>
@@ -87,6 +87,20 @@
             <button class="seg-mini-btn" data-mode="cumulative">Cumul.</button>
           </div>
           <button class="mini-action hidden" id="clearPinsBtn" title="Șterge toate nivelurile fixate">✕ Pin</button>
+          <button class="panel-max-btn" data-max-panel="ladder" title="Mărește panoul" aria-label="Mărește panoul Depth Ladder" aria-pressed="false">
+            <svg class="icon-expand" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="10 2 14 2 14 6"></polyline>
+              <polyline points="6 14 2 14 2 10"></polyline>
+              <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+              <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+            </svg>
+            <svg class="icon-restore hidden" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9.5 2.5 9.5 6.5 13.5 6.5"></polyline>
+              <polyline points="6.5 13.5 6.5 9.5 2.5 9.5"></polyline>
+              <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+              <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -116,11 +130,11 @@
       </div>
     </section>
 
-    <!-- COLUMN 2: MINI-HEATMAP CANVAS -->
-    <section class="panel heatmap-panel">
+    <!-- COLUMN 2: HEATMAP CANVAS -->
+    <section class="panel heatmap-panel" data-panel="heatmap">
       <div class="panel-head">
         <div class="panel-title">
-          <span>MINI-HEATMAP LICHIDITATE</span>
+          <span class="panel-title-text">HEATMAP LICHIDITATE</span>
           <span class="legend-item spoof-leg">◆ SPOOF</span>
           <span class="legend-item abs-leg">● ABSORBȚIE</span>
         </div>
@@ -134,6 +148,20 @@
             <button class="seg-mini-btn active" data-palette="thermal">Thermal</button>
             <button class="seg-mini-btn" data-palette="split">Bid/Ask</button>
           </div>
+          <button class="panel-max-btn" data-max-panel="heatmap" title="Mărește panoul" aria-label="Mărește panoul Heatmap Lichiditate" aria-pressed="false">
+            <svg class="icon-expand" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="10 2 14 2 14 6"></polyline>
+              <polyline points="6 14 2 14 2 10"></polyline>
+              <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+              <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+            </svg>
+            <svg class="icon-restore hidden" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9.5 2.5 9.5 6.5 13.5 6.5"></polyline>
+              <polyline points="6.5 13.5 6.5 9.5 2.5 9.5"></polyline>
+              <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+              <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="heatmap-stage" id="heatmapStage">
@@ -143,12 +171,28 @@
     </section>
 
     <!-- COLUMN 3: MICROSTRUCTURE + WHALE TAPE -->
-    <section class="panel right-panel">
+    <section class="panel right-panel" data-panel="micro">
       <!-- TOP FIXED: MICROSTRUCTURE -->
       <div class="micro-box">
         <div class="panel-head">
           <div class="panel-title"><span>MICROSTRUCTURĂ LIVE</span></div>
-          <span class="mini-muted" id="fundingCountdown">Funding: --</span>
+          <div class="panel-tools">
+            <span class="mini-muted" id="fundingCountdown">Funding: --</span>
+            <button class="panel-max-btn" data-max-panel="micro" title="Mărește panoul" aria-label="Mărește panoul Microstructură Live" aria-pressed="false">
+              <svg class="icon-expand" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="10 2 14 2 14 6"></polyline>
+                <polyline points="6 14 2 14 2 10"></polyline>
+                <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+                <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+              </svg>
+              <svg class="icon-restore hidden" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9.5 2.5 9.5 6.5 13.5 6.5"></polyline>
+                <polyline points="6.5 13.5 6.5 9.5 2.5 9.5"></polyline>
+                <line x1="14" y1="2" x2="9.5" y2="6.5"></line>
+                <line x1="2" y1="14" x2="6.5" y2="9.5"></line>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <!-- OBI Tug-of-War -->
@@ -209,7 +253,7 @@
             </div>
           </div>
           <div class="spark-wrap" title="Traiectorie CVD 15m: Cyan = Spot, Portocaliu = Futures">
-            <canvas id="cvdSparkline" width="320" height="44"></canvas>
+            <canvas id="cvdSparkline"></canvas>
           </div>
         </div>
 
@@ -375,7 +419,7 @@
         </div>
       </div>
       <div class="modal-foot">
-        <span class="hint-text">Scurtături: 1–5 Simbol · Space Pauză · M Audio · N Notițe & Alerte · Click pe preț = Pin · Shift+Click = Notă</span>
+        <span class="hint-text">Scurtături: 1–5 Simbol · Space Pauză · M Audio · N Notițe & Alerte · Esc Restaurează · Click = Pin · Shift+Click = Notă</span>
         <button class="btn-primary" id="saveSettingsBtn">Salvează pe Disc</button>
       </div>
     </div>

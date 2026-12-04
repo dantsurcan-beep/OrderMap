@@ -87,6 +87,7 @@ class LiquidityHeatmap {
   _bindEvents() {
     this._ro = new ResizeObserver(() => this._resize());
     this._ro.observe(this.canvas.parentElement);
+    window.addEventListener('resize', () => this._resize());
 
     this.canvas.addEventListener('mousemove', (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -123,6 +124,7 @@ class LiquidityHeatmap {
   _resize() {
     const parent = this.canvas.parentElement;
     if (!parent) return;
+    if (parent.clientWidth === 0 || parent.clientHeight === 0) return;
     const w = Math.max(100, parent.clientWidth);
     const h = Math.max(100, parent.clientHeight);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -132,6 +134,14 @@ class LiquidityHeatmap {
     this.canvas.height = Math.floor(h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this._dirty = true;
+  }
+
+  resize() {
+    this._resize();
+    if (this.width > 0 && this.height > 0) {
+      this._dirty = false;
+      this.draw();
+    }
   }
 
   setConfig({ decimals, step, wallUsdRef, palette, windowMinutes, pinnedPrices }) {
